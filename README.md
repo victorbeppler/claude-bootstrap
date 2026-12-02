@@ -4,8 +4,10 @@ Configura o **Claude Code** de ponta a ponta em qualquer codebase com um comando
 
 O Claude analisa o projeto com subagentes em paralelo e gera **CLAUDE.md, AGENTS.md, memory-bank,
 até 11 subagentes especializados e 6 slash commands**, tudo com conteúdo real do projeto (nomes,
-comandos, padrões e caminhos de verdade, sem placeholder). Junto vêm três skills de revisão:
-**auditoria técnica completa**, **pentest por contrato** e **auditoria de segurança do código**.
+comandos, padrões e caminhos de verdade, sem placeholder). Junto vêm três skills de revisão
+(**auditoria técnica completa**, **pentest por contrato** e **auditoria de segurança do código**)
+e o **humanizador**, que tira a cara de IA de textos em português. Quatro skills de design de
+interface de terceiros entram como [extras opcionais](#extras-de-terceiros-opcionais).
 
 ---
 
@@ -17,6 +19,7 @@ comandos, padrões e caminhos de verdade, sem placeholder). Junto vêm três ski
 | **auditoria** | `/auditoria` | Auditoria técnica em 5 eixos (design/smell, auth, bancos, dependências, segurança) com subagentes read-only em paralelo |
 | **pentest** | `/pentest` | Revisão de segurança no método de um pentest externo: inventário de rotas, 8 perguntas por rota e cards prontos para o issue tracker |
 | **auditoria-seguranca** | `/auditoria-seguranca` | Caça a vulnerabilidades no código: ledger de cobertura, caçadores isolados, verificador independente, `findings.json` validado por schema (adaptada da [security-audit-skill da Cloudflare](https://github.com/cloudflare/security-audit-skill)) |
+| **humanizador** | `/humanizador` | Tira a cara de IA de textos em português (README, PR, relatório, post): 27 padrões, do "não é só X, é Y" aos decalques do inglês, sem mudar o que o texto diz (adaptado do [Humanizer](https://github.com/blader/humanizer)) |
 
 ## Como funciona o `/bootstrap`
 
@@ -131,7 +134,9 @@ npx github:victorbeppler/claude-bootstrap /caminho/do/projeto
 | `-g, --global` | Instala em `~/.claude/skills/` |
 | `-o, --only <lista>` | Só algumas skills: `--only bootstrap,pentest` |
 | `-f, --force` | Sobrescreve skills já instaladas |
-| `-l, --list` | Lista as skills disponíveis |
+| `-e, --extras <lista>` | Também instala plugins de terceiros ([extras](#extras-de-terceiros-opcionais)): `--extras impeccable,hallmark` ou `--extras all` |
+| `--no-skills` | Só instala os extras, sem copiar as skills |
+| `-l, --list` | Lista as skills e os extras disponíveis |
 
 ### Opção B: copiar manualmente
 
@@ -236,6 +241,43 @@ flowchart LR
 Saída padrão fora do repositório: `~/auditoria-seguranca/<repo>/run-<N>/`. Os validadores são
 zero-dependência (`node --test skills/auditoria-seguranca/scripts/*.test.cjs`).
 
+## Extras de terceiros (opcionais)
+
+Quatro skills de design de interface que não são nossas. Elas **não são copiadas** para este
+repositório: o instalador usa o sistema de plugins do próprio Claude Code (`claude plugin
+marketplace add` + `claude plugin install`), então cada uma recebe as atualizações do autor.
+Nenhuma é instalada por padrão.
+
+| Extra | Repositório | Para quê | Requer | Hooks |
+|---|---|---|---|---|
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Revisar e polir interface que já existe: comandos `audit`, `critique`, `polish` e mais 21 | Nada; baixa o próprio binário em `~/.impeccable/bin` na primeira edição de UI | ⚠ No início da sessão, a cada Edit/Write e no fim de cada turno |
+| `hallmark` | [Nutlope/hallmark](https://github.com/Nutlope/hallmark) | Página nova (landing, site) sem cara de IA; só mexe em design existente se você chamar o Hallmark pelo nome | Node 18+; Chrome e `puppeteer-core` para checar no navegador | Não |
+| `taste` | [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | Site institucional completo, conferido num Chrome headless em várias larguras de tela | Node 22+ e Chrome, Edge ou Chromium | Não |
+| `ui-ux-pro-max` | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | Consulta a um banco local de estilos, paletas, fontes e guias por stack (instala 7 skills) | Python 3 | Não |
+
+```bash
+# Em todos os projetos (escopo de usuário)
+npx github:victorbeppler/claude-bootstrap --global --extras impeccable,hallmark
+
+# Num projeto: fica declarado em .claude/settings.json e o time recebe o convite ao abrir o projeto
+npx github:victorbeppler/claude-bootstrap /caminho/do/projeto --extras impeccable
+
+# Só os extras, sem copiar as skills
+npx github:victorbeppler/claude-bootstrap --global --no-skills --extras all
+```
+
+Sem o `claude` no PATH, o instalador imprime os comandos para você rodar à mão.
+
+> **Escolha um ou dois.** Hallmark, Taste e UI/UX Pro Max são acionados pelo mesmo tipo de pedido
+> ("cria uma página") e seguem regras diferentes; com todos ligados, o Claude pode seguir um num
+> pedido e outro no seguinte. Uma combinação que não briga: `impeccable` para o app existente e
+> `hallmark` **ou** `taste` para páginas novas. Para desligar um sem desinstalar: `/plugin` →
+> disable.
+
+> **Hooks rodam fora da aprovação do modelo.** O Impeccable executa um script a cada edição de
+> arquivo, mesmo quando você nega comandos ao Claude. Para uma sessão sem hooks:
+> `claude --settings '{"disableAllHooks": true}'`.
+
 ## Estrutura do repositório
 
 ```
@@ -259,6 +301,9 @@ claude-bootstrap/
     │   ├── SKILL.md
     │   ├── checklist.md          # os 8 padrões (P1–P8)
     │   └── templates/            # card, matriz de rotas, relatório
+    ├── humanizador/
+    │   ├── SKILL.md              # 27 padrões de texto de IA, em PT-BR
+    │   └── LICENSE-humanizer     # licença MIT da origem
     └── auditoria-seguranca/
         ├── SKILL.md              # modos, segurança de execução, perfis, orçamento
         ├── fases/                # 1 reconhecimento · 2 caça · 3–6 validação e relatório
@@ -268,8 +313,30 @@ claude-bootstrap/
         └── LICENSE-cloudflare    # licença MIT da origem
 ```
 
+## Créditos
+
+Duas skills deste pacote partem do trabalho de outras pessoas, e os extras continuam sendo delas:
+
+- **[Humanizer](https://github.com/blader/humanizer)**, de Siqi Chen ([blader](https://github.com/blader)),
+  é a base do `humanizador`. Os padrões, a ordem em que aparecem e o método de reescrita vêm de lá.
+  A versão em português traduz e adapta os exemplos e as listas de palavras, e acrescenta o §10
+  (conectivo de redação) e o §19 (decalques do inglês).
+- **["Signs of AI writing"](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing)**, guia que o
+  [WikiProject AI Cleanup](https://en.wikipedia.org/wiki/Wikipedia:WikiProject_AI_Cleanup) mantém na
+  Wikipédia em inglês, é de onde o Humanizer tira a lista de padrões.
+- **[security-audit-skill](https://github.com/cloudflare/security-audit-skill)**, da Cloudflare, é a
+  base da `auditoria-seguranca`.
+- Os extras são instalados direto dos repositórios dos autores:
+  [Hallmark](https://github.com/Nutlope/hallmark) ([Nutlope](https://github.com/Nutlope)),
+  [Taste Skill](https://github.com/Leonxlnx/taste-skill) ([Leonxlnx](https://github.com/Leonxlnx)),
+  [Impeccable](https://github.com/pbakaus/impeccable) ([pbakaus](https://github.com/pbakaus)) e
+  [UI/UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) ([nextlevelbuilder](https://github.com/nextlevelbuilder)).
+
 ## Licença
 
 [MIT](LICENSE). A skill `auditoria-seguranca` é derivada da
 [security-audit-skill](https://github.com/cloudflare/security-audit-skill) © Cloudflare, Inc., também
 MIT — licença original em [`skills/auditoria-seguranca/LICENSE-cloudflare`](skills/auditoria-seguranca/LICENSE-cloudflare).
+A skill `humanizador` é adaptada do [Humanizer](https://github.com/blader/humanizer) © Siqi Chen,
+também MIT — licença original em [`skills/humanizador/LICENSE-humanizer`](skills/humanizador/LICENSE-humanizer).
+Os extras pertencem aos seus autores e têm licença própria (MIT; o Impeccable é Apache-2.0).

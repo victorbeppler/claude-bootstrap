@@ -1,7 +1,7 @@
 {
   "name": "claude-bootstrap",
-  "version": "1.1.0",
-  "description": "Skills para configurar o Claude Code em qualquer codebase: CLAUDE.md, AGENTS.md, memory-bank, subagentes, slash commands, auditoria técnica, pentest por contrato e auditoria de segurança do código.",
+  "version": "1.2.0",
+  "description": "Skills para configurar o Claude Code em qualquer codebase: CLAUDE.md, AGENTS.md, memory-bank, subagentes, slash commands, auditoria técnica, pentest por contrato, auditoria de segurança do código e humanizador de texto em PT-BR, mais extras de design de terceiros.",
   "type": "module",
   "bin": {
     "claude-bootstrap": "bin/init.mjs"
@@ -24,7 +24,11 @@
     "pentest",
     "security-review",
     "security-audit",
-    "vulnerability-research"
+    "vulnerability-research",
+    "humanizer",
+    "writing",
+    "pt-br",
+    "design"
   ],
   "author": "Victor Hugo Beppler",
   "license": "MIT",
