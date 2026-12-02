@@ -554,7 +554,7 @@ skills:
 | `tools` mínimos | Quem só lê não recebe `Write`/`Edit` |
 | `Agent` | Obrigatório em quem orquestra outros agentes |
 | `WebFetch`/`WebSearch` | Obrigatório em quem pesquisa |
-| `skills:` | Só as necessárias; sem skills da org → omitir `skills:` e tirar `Skill` dos tools |
+| `skills:` | Só as necessárias; sem skills da org → omitir `skills:` e tirar `Skill` dos tools, menos em `security`, `pr-writer`, `docs`, `frontend` e `reviewer`, que chamam as skills do claude-bootstrap e os extras quando instalados |
 | Pesquisa autônoma | "Não pergunte ao usuário o que pode ser pesquisado na internet" |
 | Lint | Todo agente que escreve código: "Nunca executar lint/eslint/prettier sem pedido do usuário" |
 | Formatação | Nunca reformatar código existente fora do escopo |
@@ -610,7 +610,8 @@ O prompt deve conter:
 name: frontend
 description: >
   Invocar para criar/editar componentes [framework UI real], páginas, estilos,
-  formulários, integração com APIs, estado global e acessibilidade.
+  formulários, integração com APIs, estado global e acessibilidade, e para revisar
+  ou polir o visual de telas existentes.
 tools: Read, Write, Edit, Bash, Glob, Grep, Skill, WebFetch, WebSearch
 model: opus
 ```
@@ -618,6 +619,20 @@ model: opus
 O prompt deve conter: stack de UI real, design system (se houver), padrões de componente do
 projeto, pesquisa em docs oficiais/acessibilidade, proibição de lint automático, G1, e delegação
 ao `tester` para testes de componente.
+
+Deve conter também o roteamento para os **extras de design**, os plugins que o instalador do
+claude-bootstrap coloca com `--extras`. O agente usa só os que aparecerem entre as skills
+disponíveis na sessão:
+
+| Tarefa | Extra |
+|---|---|
+| Revisar, auditar ou polir uma tela que já existe | Impeccable (`audit`, `critique`, `polish` e outros) |
+| Criar página ou tela nova | Hallmark ou Taste, o que estiver instalado (o Taste confere o resultado num navegador real) |
+| Escolher estilo, paleta e fontes, ou consultar o guia da stack | UI/UX Pro Max |
+
+O design system do projeto (tokens, componentes, padrões já usados) vale mais que o gosto do
+extra: o extra sugere e o projeto decide. Sem nenhum extra instalado, o agente segue o design
+system e as docs oficiais.
 
 ## `bug-fix`
 
@@ -711,7 +726,8 @@ model: opus
 O prompt deve conter: checklist (camadas, convenções REST, padrões do projeto, integrações,
 código compartilhado, qualidade, segurança básica, performance); item G1 — "commit/PR com
 trailer Co-Authored-By → CRÍTICO"; saída CRÍTICO / ATENÇÃO / SUGESTÃO / Pontos positivos com
-`arquivo:linha`. **Nunca modifica código.**
+`arquivo:linha`. Se o diff mexer em interface e o Impeccable estiver instalado, rodar só os
+comandos de revisão dele (`audit`, `critique`) e juntar os achados à saída. **Nunca modifica código.**
 
 ## `pr-writer`
 
@@ -729,6 +745,9 @@ O prompt deve conter:
 - **Execução:** coletar branch, commits, diff stat e diff; analisar tipo, motivação, solução e riscos; extrair ID do ticket do nome da branch.
 - **Template do PR:** Tipo de mudança, Por quê, Link do ticket, Como resolve, Evidências visuais, Como verificar, Notas de deploy, Checklist.
 - **G1 crítico:** nunca incluir `Co-Authored-By` no texto nem sugerir commit com ele; se algum commit da branch tiver o trailer, alertar no output.
+- **Revisão do texto** (se a skill `humanizador` estiver instalada): antes de entregar, passar título e
+  corpo pela skill em modo embutido. Ela mantém o template, os blocos de código, os links e o ID do
+  ticket. Sem a skill, entregar o texto como está.
 
 ## `docs`
 
@@ -737,12 +756,14 @@ name: docs
 description: >
   Invocar para atualizar a documentação: memory bank (activeContext.md, progress.md),
   docstrings/JSDoc e changelog. Também ao final de qualquer sessão de implementação.
-tools: Read, Write, Edit, Glob, Grep
+tools: Read, Write, Edit, Glob, Grep, Skill
 model: opus
 ```
 
 O prompt deve conter: protocolo de atualização para cada arquivo de `memory-bank/`; manter cada
-arquivo ≤ 150 linhas; **nunca modifica lógica** — só `.md` e comentários.
+arquivo ≤ 150 linhas; **nunca modifica lógica** — só `.md` e comentários. Texto escrito para
+pessoas (README, changelog, guias em `.md`) passa pela skill `humanizador` em modo embutido, se
+ela estiver instalada; docstrings, comentários de código e `memory-bank/` ficam de fora.
 
 ## `devops` *(só se houver infra/CI)*
 

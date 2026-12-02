@@ -268,6 +268,12 @@ npx github:victorbeppler/claude-bootstrap --global --no-skills --extras all
 
 Sem o `claude` no PATH, o instalador imprime os comandos para você rodar à mão.
 
+Os agentes que o `/bootstrap` gera usam os extras que encontrarem instalados. O `frontend` usa o
+Impeccable para revisar e polir telas existentes, o Hallmark ou o Taste para telas novas e o
+UI/UX Pro Max para escolher estilo, paleta e fontes. O `reviewer` roda só os comandos de revisão
+do Impeccable quando o diff mexe em interface. Em todos os casos, o design system do projeto vale
+mais que o gosto do extra. O `pr-writer` e o `docs` passam o texto pelo `humanizador`.
+
 > **Escolha um ou dois.** Hallmark, Taste e UI/UX Pro Max são acionados pelo mesmo tipo de pedido
 > ("cria uma página") e seguem regras diferentes; com todos ligados, o Claude pode seguir um num
 > pedido e outro no seguinte. Uma combinação que não briga: `impeccable` para o app existente e
